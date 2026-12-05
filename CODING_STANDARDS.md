@@ -12,6 +12,27 @@ if (!course) throw data("Course not found", { status: 404 });
 The route then has one success path. A returned error shape gives every
 component a second path to forget about.
 
+## Routes do not query the database
+
+A loader or an action hands the request to a module and returns what the
+module gives back. The query lives in the module, behind its entry point.
+
+```ts
+export async function loader({ request, url }: Route.LoaderArgs) {
+  const viewer = await requireInstructorOrAdmin(request);
+  return getInstructorAnalytics(viewer, url.searchParams, new Date());
+}
+```
+
+A query inline in a route can only be tested by rendering the route. The
+same query inside a module is tested by calling one function.
+
+`npm run lint:boundaries` blocks a new `~/db` import in a route, but the
+routes in `ROUTES_STILL_IMPORTING_DB` (`.dependency-cruiser.cjs`) still pass
+it. Do not add a query to one of those routes; move it into a module instead.
+Never add a route to that list. A change that removes a route's last `~/db`
+import also removes the route from the list.
+
 ## Parse untrusted input with a schema
 
 Form data, search parameters and request bodies get a zod schema before the
